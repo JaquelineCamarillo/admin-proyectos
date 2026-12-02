@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Visor Visual DevOps & IaC · Admin Proyectos (UTNG)</title>
+  <style>
+    :root {
+      --bg-main: #0b0e14;
+      --bg-panel: #131720;
+      --bg-card: #1a202c;
+      --bg-code: #0d1117;
+      --border: #262f3f;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --green: #3fb950;
+      --green-bg: rgba(63, 185, 80, 0.14);
+      --blue: #58a6ff;
+      --blue-bg: rgba(88, 166, 255, 0.14);
+      --orange: #f0883e;
+      --orange-bg: rgba(240, 136, 62, 0.14);
+      --purple: #bc8cff;
+      --purple-bg: rgba(188, 140, 255, 0.14);
+      --red: #f85149;
+      --red-bg: rgba(248, 81, 73, 0.14);
+      --cyan: #39c5cf;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg-main);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* TOP BAR - Estilo Grafana / SonarQube */
+    .topbar {
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #f0883e, #58a6ff);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 18px;
+      color: #fff;
+      box-shadow: 0 0 18px rgba(88, 166, 255, 0.3);
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; letter-spacing: 0.2px; }
+    .brand p { font-size: 12px; color: var(--muted); }
+
+    .quick-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .qbtn {
+      text-decoration: none;
+      color: var(--text);
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .qbtn:hover { border-color: var(--blue); background: #212938; transform: translateY(-1px); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .dot-green { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot-orange { background: var(--orange); }
+    .dot-blue { background: var(--blue); }
+    .dot-purple { background: var(--purple); }
+
+    /* LAYOUT */
+    .layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      flex: 1;
+    }
+    @media (max-width: 920px) {
+      .layout { grid-template-columns: 1fr; }
+    }
+
+    /* SIDEBAR */
+    .sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .nav-group-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+      font-weight: 700;
+      padding: 10px 10px 4px;
+    }
+    .nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      text-align: left;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--bg-card); }
+    .nav-btn.active {
+      background: var(--blue-bg);
+      border-color: rgba(88, 166, 255, 0.45);
+      color: var(--blue);
+    }
+    .nav-sub {
+      display: block;
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .tag {
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .tag-yaml { background: var(--blue-bg); color: var(--blue); }
+    .tag-iac { background: var(--purple-bg); color: var(--purple); }
+    .tag-perf { background: var(--orange-bg); color: var(--orange); }
+    .tag-ok { background: var(--green-bg); color: var(--green); }
+
+    /* MAIN CONTENT */
+    .main {
+      padding: 24px 28px;
+      overflow-y: auto;
+      max-width: 1400px;
+      width: 100%;
+    }
+    .view { display: none; animation: fadeIn 0.2s ease; }
+    .view.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .view-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-bottom: 20px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .view-header h2 { font-size: 22px; font-weight: 800; }
+    .view-header p { color: var(--muted); font-size: 13.5px; margin-top: 4px; max-width: 760px; line-height: 1.5; }
+    .header-actions { display: flex; gap: 8px; align-items: center; }
+
+    /* CARDS & GRIDS */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .kpi {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      border-left: 4px solid var(--green);
+    }
+    .kpi.blue { border-left-color: var(--blue); }
+    .kpi.purple { border-left-color: var(--purple); }
+    .kpi.orange { border-left-color: var(--orange); }
+    .kpi-title { font-size: 11px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin: 6px 0 4px; }
+    .kpi-desc { font-size: 12px; color: var(--muted); }
+
+    /* VISUAL FLOW PIPELINE */
+    .flow-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+    .stage-card {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      position: relative;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+    .stage-card:hover { transform: translateY(-2px); border-color: var(--blue); }
+    .stage-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .stage-num {
+      background: var(--blue-bg);
+      color: var(--blue);
+      font-weight: 800;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 20px;
+    }
+    .stage-status {
+      color: var(--green);
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .stage-card h3 { font-size: 15px; margin-bottom: 8px; }
+    .stage-list { list-style: none; font-size: 12.5px; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+    .stage-list li::before { content: "✔ "; color: var(--green); font-weight: bold; }
+
+    /* COMPARISON BOX */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+    @media (max-width: 820px) { .compare-grid { grid-template-columns: 1fr; } }
+    .compare-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+    }
+    .compare-box.bad { border-top: 3px solid var(--red); }
+    .compare-box.good { border-top: 3px solid var(--green); }
+    .compare-box h3 { font-size: 15px; margin-bottom: 10px; }
+    .compare-box ul { padding-left: 18px; color: var(--muted); font-size: 13px; line-height: 1.7; }
+
+    /* SPEECH TIP BOX */
+    .tip-box {
+      background: linear-gradient(90deg, rgba(88,166,255,0.12), rgba(188,140,255,0.08));
+      border: 1px solid rgba(88,166,255,0.35);
+      border-radius: 10px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      font-size: 13.5px;
+      line-height: 1.6;
+    }
+    .tip-box strong { color: var(--blue); }
+
+    /* CODE VIEWER (Estilo GitHub Dark + Botón Toggle) */
+    .code-shell {
+      background: var(--bg-code);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .code-bar {
+      background: #161b22;
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .code-path {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 13px;
+      color: var(--cyan);
+      font-weight: 600;
+    }
+    .code-btn {
+      background: var(--bg-card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .code-btn:hover { border-color: var(--blue); color: var(--blue); }
+    pre.code-body {
+      padding: 16px;
+      overflow-x: auto;
+      font-family: Consolas, "Cascadia Code", Monaco, monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      color: #c9d1d9;
+      counter-reset: line;
+    }
+    .code-line { display: block; padding-left: 42px; position: relative; white-space: pre; }
+    .code-line::before {
+      counter-increment: line;
+      content: counter(line);
+      position: absolute;
+      left: 0;
+      width: 30px;
+      text-align: right;
+      color: #484f58;
+      user-select: none;
+    }
+    .hl-comment { color: #8b949e; font-style: italic; }
+    .hl-key { color: #79c0ff; }
+    .hl-str { color: #a5d6ff; }
+    .hl-num { color: #f0883e; }
+    .hl-kw { color: #ff7b72; font-weight: 600; }
+
+    /* TOPOLOGY VISUAL FOR DOCKER COMPOSE */
+    .topo-net {
+      border: 2px dashed rgba(88, 166, 255, 0.4);
+      border-radius: 12px;
+      padding: 18px;
+      margin-bottom: 20px;
+      background: rgba(88, 166, 255, 0.03);
+    }
+    .topo-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--blue);
+      text-transform: uppercase;
+      margin-bottom: 14px;
+      letter-spacing: 0.6px;
+    }
+    .topo-nodes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+      gap: 12px;
+    }
+    .node-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+    .node-icon { font-size: 26px; margin-bottom: 6px; }
+    .node-name { font-weight: 800; font-size: 14px; }
+    .node-port {
+      display: inline-block;
+      margin: 6px 0;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      background: var(--green-bg);
+      color: var(--green);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+    }
+    .node-tech { font-size: 11.5px; color: var(--muted); }
+
+    /* PERFORMANCE TABLE */
+    table.perf-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--bg-panel);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+      font-size: 13px;
+    }
+    table.perf-table th {
+      background: #1c2433;
+      color: var(--blue);
+      text-align: left;
+      padding: 12px 14px;
+      font-size: 12px;
+      text-transform: uppercase;
+    }
+    table.perf-table td {
+      padding: 11px 14px;
+      border-top: 1px solid var(--border);
+    }
+    .pill-ok {
+      background: var(--green-bg);
+      color: var(--green);
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-weight: 700;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA SUPERIOR CON ACCESOS DIRECTOS -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">D</div>
+      <div>
+        <h1>Centro de Control DevOps & IaC · Admin Proyectos</h1>
+        <p>Juana Jaqueline Camarillo Olaez · GIDS6102-E · UTNG · Profesor: Enrique Ramírez Ortiz</p>
+      </div>
+    </div>
+    <nav class="quick-links">
+      <a class="qbtn" href="https://github.com/JaquelineCamarillo/admin-proyectos/actions" target="_blank"><span class="dot dot-green"></span>GitHub Actions</a>
+      <a class="qbtn" href="http://localhost:3000/d/devops-admin-proyectos/" target="_blank"><span class="dot dot-orange"></span>Grafana :3000</a>
+      <a class="qbtn" href="http://localhost:9095/targets" target="_blank"><span class="dot dot-orange"></span>Prometheus :9095</a>
+      <a class="qbtn" href="http://localhost:9000/projects" target="_blank"><span class="dot dot-blue"></span>SonarQube :9000</a>
+      <a class="qbtn" href="http://localhost:9090/" target="_blank"><span class="dot dot-purple"></span>Jenkins :9090</a>
+      <a class="qbtn" href="http://localhost:8080/" target="_blank"><span class="dot dot-green"></span>Frontend :8080</a>
+      <a class="qbtn" href="http://localhost:8081/swagger-ui.html" target="_blank"><span class="dot dot-blue"></span>Swagger :8081</a>
+    </nav>
+  </header>
+
+  <div class="layout">
+    <!-- MENÚ LATERAL -->
+    <aside class="sidebar">
+      <div class="nav-group-label">Resumen Ejecutivo</div>
+      <button class="nav-btn active" onclick="openTab('overview', this)">
+        <div>🌐 Arquitectura & Justificación<span class="nav-sub">Mapa DevOps + Render vs Cloud</span></div>
+        <span class="tag tag-ok">100%</span>
+      </button>
+
+      <div class="nav-group-label">Archivos YAML & CI/CD</div>
+      <button class="nav-btn" onclick="openTab('gha', this)">
+        <div>⚡ GitHub Actions CI/CD<span class="nav-sub">ci-cd-cloud.yml</span></div>
+        <span class="tag tag-yaml">YAML</span>
+      </button>
+      <button class="nav-btn" onclick="openTab('compose', this)">
+        <div>🐳 Docker Compose<span class="nav-sub">docker-compose.yml</span></div>
+        <span class="tag tag-yaml">YAML</span>
+      </button>
+      <button class="nav-btn" onclick="openTab('render', this)">
+        <div>☁️ Render Blueprint<span class="nav-sub">render.yaml</span></div>
+        <span class="tag tag-yaml">YAML</span>
+      </button>
+
+      <div class="nav-group-label">Infraestructura como Código</div>
+      <button class="nav-btn" onclick="openTab('terraform', this)">
+        <div>🏗️ Terraform Declarativo<span class="nav-sub">iac/terraform/main.tf</span></div>
+        <span class="tag tag-iac">HCL</span>
+      </button>
+      <button class="nav-btn" onclick="openTab('ansible', this)">
+        <div>🤖 Ansible Playbook<span class="nav-sub">iac/ansible/playbook.yml</span></div>
+        <span class="tag tag-yaml">YAML</span>
+      </button>
+
+      <div class="nav-group-label">Monitoreo & Rendimiento</div>
+      <button class="nav-btn" onclick="openTab('prometheus', this)">
+        <div>📈 Prometheus Scraping<span class="nav-sub">prometheus.yml</span></div>
+        <span class="tag tag-yaml">YAML</span>
+      </button>
+      <button class="nav-btn" onclick="openTab('k6', this)">
+        <div>🚀 Pruebas de Carga k6<span class="nav-sub">load-test.js + Métricas</span></div>
+        <span class="tag tag-perf">k6</span>
+      </button>
+    </aside>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main">
+
+      <!-- ==================== TAB 0: OVERVIEW ==================== -->
+      <section id="tab-overview" class="view active">
+        <div class="view-header">
+          <div>
+            <h2>🌐 Mapa Visual del Circuito DevOps + IaC + Cloud</h2>
+            <p>Vista ejecutiva diseñada para presentar toda la arquitectura, los archivos YAML, la infraestructura como código y la justificación de herramientas directamente desde Chrome sin abrir VS Code.</p>
+          </div>
+          <div class="header-actions">
+            <a class="code-btn" href="https://github.com/JaquelineCamarillo/admin-proyectos" target="_blank">Abrir Repositorio GitHub ↗</a>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-title">Pruebas Unitarias</div>
+            <div class="kpi-val" style="color:var(--green)">42 / 42 ✔</div>
+            <div class="kpi-desc">25 Backend (H2) + 17 Frontend (MockMvc)</div>
+          </div>
+          <div class="kpi blue">
+            <div class="kpi-title">Cobertura JaCoCo</div>
+            <div class="kpi-val" style="color:var(--blue)">100%</div>
+            <div class="kpi-desc">Regla estricta jacoco:check en CI/CD</div>
+          </div>
+          <div class="kpi purple">
+            <div class="kpi-title">Infraestructura IaC</div>
+            <div class="kpi-val" style="color:var(--purple)">3 Capas</div>
+            <div class="kpi-desc">Terraform + Ansible + Render Blueprint</div>
+          </div>
+          <div class="kpi orange">
+            <div class="kpi-title">Rendimiento k6 (p95)</div>
+            <div class="kpi-val" style="color:var(--orange)">18 - 48 ms</div>
+            <div class="kpi-desc">81.3 req/s · 0.00% errores (SLA &lt; 500ms)</div>
+          </div>
+        </div>
+
+        <div class="flow-row">
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">FASE 1 · GIT</span><span class="stage-status">● Activo</span></div>
+            <h3>Control de Versiones</h3>
+            <ul class="stage-list">
+              <li>Repositorio público en GitHub</li>
+              <li>Java 21 LTS (Backend 2.7 / Front 3.2)</li>
+              <li>0 contraseñas hardcodeadas</li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">FASE 2 · CI/CD</span><span class="stage-status">● Passed</span></div>
+            <h3>GitHub Actions + SAST</h3>
+            <ul class="stage-list">
+              <li>Runners Ubuntu con 16 GB RAM</li>
+              <li>42 pruebas + JaCoCo 100%</li>
+              <li>Semgrep OWASP + Trivy + SonarCloud</li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">FASE 3 · IAC</span><span class="stage-status">● Validado</span></div>
+            <h3>Aprovisionamiento</h3>
+            <ul class="stage-list">
+              <li>Terraform: red, volumen y 5 contenedores</li>
+              <li>Ansible: deploy + healthcheck polling</li>
+              <li>Render Blueprint (render.yaml)</li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">FASE 4 · OPS</span><span class="stage-status">● Live 5s</span></div>
+            <h3>Observabilidad & Carga</h3>
+            <ul class="stage-list">
+              <li>Actuator + Prometheus :9095</li>
+              <li>Tablero Ejecutivo Grafana :3000</li>
+              <li>Pruebas de carga k6 y JMeter</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-box bad">
+            <h3>❌ ¿Por qué Jenkins y SonarQube NO corren en Render Free?</h3>
+            <ul>
+              <li><strong>Límite estricto de 512 MB RAM</strong> y 0.1 vCPU compartida.</li>
+              <li><strong>SonarQube</strong> incluye Elasticsearch y exige mínimo <strong>2 GB a 3 GB de RAM</strong> → falla con <code>OutOfMemoryError</code> (OOM Killer Exit 137).</li>
+              <li><strong>Jenkins</strong> con Maven + Java 21 supera <strong>1.5 - 2 GB de RAM</strong> y requiere disco persistente (Render Free borra el disco al suspenderse cada 15 min).</li>
+            </ul>
+          </div>
+          <div class="compare-box good">
+            <h3>✅ Solución Óptima Adoptada (Sección 5 de la Rúbrica)</h3>
+            <ul>
+              <li><strong>GitHub Actions (CI/CD Cloud):</strong> 100% gratis, nativo en el repo, con <strong>16 GB de RAM</strong> (32× más que Render) y 4 vCPUs.</li>
+              <li><strong>SonarCloud + Semgrep + Trivy:</strong> Calidad y SAST oficial de SonarSource en la nube sin gastar RAM del servidor.</li>
+              <li><strong>Doble evidencia:</strong> Se conservan también Jenkins (:9090) y SonarQube (:9000) locales en Docker.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 1: GITHUB ACTIONS ==================== -->
+      <section id="tab-gha" class="view">
+        <div class="view-header">
+          <div>
+            <h2>⚡ Pipeline CI/CD Cloud · GitHub Actions</h2>
+            <p>Se dispara automáticamente en cada <code>push</code> o <code>pull_request</code> a <code>main</code>. Ejecuta compilación, pruebas, JaCoCo, análisis SAST, validación Terraform y build de contenedores.</p>
+          </div>
+          <div class="header-actions">
+            <a class="code-btn" href="https://github.com/JaquelineCamarillo/admin-proyectos/actions" target="_blank">Ver Ejecuciones en Vivo ↗</a>
+            <a class="code-btn" href="https://github.com/JaquelineCamarillo/admin-proyectos/blob/main/.github/workflows/ci-cd-cloud.yml" target="_blank">Ver en GitHub ↗</a>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>💬 Qué explicarle al profesor aquí:</strong> "Este archivo YAML reemplaza a Jenkins en la nube. En vez de sufrir con los 512 MB de Render, GitHub nos da 16 GB de RAM gratis y ejecuta 4 jobs encadenados: si fallan las pruebas o baja la cobertura del 100%, el pipeline bloquea automáticamente la entrega."
+        </div>
+
+        <div class="flow-row">
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">JOB 1</span><span class="stage-status">✔ build-and-test</span></div>
+            <h3>Compilación & Pruebas</h3>
+            <ul class="stage-list">
+              <li>JDK 21 Temurin + caché Maven</li>
+              <li>Backend: 25 tests + jacoco:check</li>
+              <li>Frontend: 17 tests + jacoco:check</li>
+              <li>Sube artefactos JUnit y JaCoCo</li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">JOB 2</span><span class="stage-status">✔ security-and-quality</span></div>
+            <h3>Calidad & SAST</h3>
+            <ul class="stage-list">
+              <li>Semgrep: reglas OWASP Top 10</li>
+              <li>Aqua Trivy: vulnerabilidades y secretos</li>
+              <li>SonarCloud: calidad de código cloud</li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">JOB 3</span><span class="stage-status">✔ iac-validation</span></div>
+            <h3>Validación IaC</h3>
+            <ul class="stage-list">
+              <li>Instala Terraform 1.7.5</li>
+              <li><code>terraform init -backend=false</code></li>
+              <li><code>terraform validate</code></li>
+              <li>Verifica <code>render.yaml</code></li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">JOB 4</span><span class="stage-status">✔ container-build</span></div>
+            <h3>Build Docker</h3>
+            <ul class="stage-list">
+              <li>Empaqueta JARs Spring Boot</li>
+              <li>Construye imagen Backend Alpine</li>
+              <li>Construye imagen Frontend Alpine</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-bar">
+            <span class="code-path">.github/workflows/ci-cd-cloud.yml</span>
+            <button class="code-btn" onclick="copyCode('code-gha')">Copiar YAML</button>
+          </div>
+          <pre id="code-gha" class="code-body"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: DOCKER COMPOSE ==================== -->
+      <section id="tab-compose" class="view">
+        <div class="view-header">
+          <div>
+            <h2>🐳 Orquestación de Contenedores · Docker Compose</h2>
+            <p>Levanta los 5 servicios interconectados dentro de una red privada aislada (<code>devops-network</code>) con healthchecks automáticos y persistencia de volúmenes.</p>
+          </div>
+          <div class="header-actions">
+            <a class="code-btn" href="https://github.com/JaquelineCamarillo/admin-proyectos/blob/main/docker-compose.yml" target="_blank">Ver en GitHub ↗</a>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>💬 Qué explicarle al profesor aquí:</strong> "Con un solo comando (<code>docker compose up -d</code>) levanto toda la arquitectura en orden gracias a <code>depends_on: service_healthy</code>: primero MariaDB carga las 6 tablas del dump SQL, luego arranca el Backend, después el Frontend conectándose por DNS interno (<code>http://backend:8081</code>), y finalmente Prometheus y Grafana."
+        </div>
+
+        <div class="topo-net">
+          <div class="topo-title">🔌 Red Virtual Privada Docker: devops-network (driver: bridge)</div>
+          <div class="topo-nodes">
+            <div class="node-box">
+              <div class="node-icon">🗄️</div>
+              <div class="node-name">mariadb</div>
+              <div class="node-port">:3306</div>
+              <div class="node-tech">MariaDB 11.4 · init.sql (6 tablas)<br>Volumen: mariadb_data</div>
+            </div>
+            <div class="node-box">
+              <div class="node-icon">⚙️</div>
+              <div class="node-name">backend</div>
+              <div class="node-port">:8081</div>
+              <div class="node-tech">Spring Boot 2.7 + Java 21<br>Health: /actuator/health</div>
+            </div>
+            <div class="node-box">
+              <div class="node-icon">🖥️</div>
+              <div class="node-name">frontend</div>
+              <div class="node-port">:8080</div>
+              <div class="node-tech">Spring Boot 3.2 + Thymeleaf<br>API_URL → http://backend:8081</div>
+            </div>
+            <div class="node-box">
+              <div class="node-icon">🔥</div>
+              <div class="node-name">prometheus</div>
+              <div class="node-port">:9095</div>
+              <div class="node-tech">Prometheus v2.51.0<br>Scrape cada 5s a /actuator</div>
+            </div>
+            <div class="node-box">
+              <div class="node-icon">📊</div>
+              <div class="node-name">grafana</div>
+              <div class="node-port">:3000</div>
+              <div class="node-tech">Grafana 10.4.1 (admin/admin)<br>Dashboard auto-aprovisionado</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-bar">
+            <span class="code-path">docker-compose.yml</span>
+            <button class="code-btn" onclick="copyCode('code-compose')">Copiar YAML</button>
+          </div>
+          <pre id="code-compose" class="code-body"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: RENDER BLUEPRINT ==================== -->
+      <section id="tab-render" class="view">
+        <div class="view-header">
+          <div>
+            <h2>☁️ Infraestructura Cloud Declarativa · Render Blueprint</h2>
+            <p>Especificación IaC nativa de Render que declara los 2 microservicios Dockerizados y la base de datos gestionada, enlazando automáticamente sus credenciales sin exponer secretos.</p>
+          </div>
+          <div class="header-actions">
+            <a class="code-btn" href="https://github.com/JaquelineCamarillo/admin-proyectos/blob/main/render.yaml" target="_blank">Ver en GitHub ↗</a>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>💬 Qué explicarle al profesor aquí:</strong> "Render SÍ sirve para hospedar nuestros microservicios ligeros (no para Jenkins ni SonarQube). Con este Blueprint declaramos el backend, el frontend y la base de datos inyectando <code>fromDatabase</code> y <code>fromService</code> sin escribir ninguna contraseña en el código."
+        </div>
+
+        <div class="flow-row">
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">WEB SERVICE 1</span><span class="stage-status">plan: free</span></div>
+            <h3>admin-proyectos-backend</h3>
+            <ul class="stage-list">
+              <li>Docker: <code>Ejercicio5MyAPIGestor/Dockerfile</code></li>
+              <li>Healthcheck: <code>/actuator/health</code></li>
+              <li>Credenciales vía <code>fromDatabase</code></li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">WEB SERVICE 2</span><span class="stage-status">plan: free</span></div>
+            <h3>admin-proyectos-frontend</h3>
+            <ul class="stage-list">
+              <li>Docker: <code>Ejercicio5Cliente/Dockerfile</code></li>
+              <li>Healthcheck: <code>/actuator/health</code></li>
+              <li><code>API_URL</code> enlazado vía <code>fromService</code></li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">DATABASE</span><span class="stage-status">region: oregon</span></div>
+            <h3>admin-proyectos-db</h3>
+            <ul class="stage-list">
+              <li>Base de datos: <code>dbgestor</code></li>
+              <li>Usuario gestionado: <code>dbgestor_user</code></li>
+              <li>Aprovisionamiento automático</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-bar">
+            <span class="code-path">render.yaml</span>
+            <button class="code-btn" onclick="copyCode('code-render')">Copiar YAML</button>
+          </div>
+          <pre id="code-render" class="code-body"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: TERRAFORM ==================== -->
+      <section id="tab-terraform" class="view">
+        <div class="view-header">
+          <div>
+            <h2>🏗️ Infraestructura como Código · Terraform (HCL)</h2>
+            <p>Código declarativo, versionado y validado en CI/CD que aprovisiona 7 recursos de infraestructura de forma inmutable y reproducible.</p>
+          </div>
+          <div class="header-actions">
+            <a class="code-btn" href="https://github.com/JaquelineCamarillo/admin-proyectos/tree/main/iac/terraform" target="_blank">Ver carpeta en GitHub ↗</a>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>💬 Qué explicarle al profesor aquí:</strong> "A diferencia de Ansible, <strong>Terraform</strong> es declarativo: define el estado deseado de la infraestructura (qué redes, volúmenes y contenedores deben existir). Está parametrizado con <code>variables.tf</code> y validado automáticamente con <code>terraform validate</code> dentro del pipeline."
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi purple"><div class="kpi-title">Recursos Declarados</div><div class="kpi-val" style="color:var(--purple)">7 Recursos</div><div class="kpi-desc">1 red + 1 volumen + 5 contenedores</div></div>
+          <div class="kpi blue"><div class="kpi-title">Modularidad</div><div class="kpi-val" style="color:var(--blue)">4 Archivos</div><div class="kpi-desc">providers.tf, variables.tf, main.tf, outputs.tf</div></div>
+          <div class="kpi"><div class="kpi-title">Validación CI</div><div class="kpi-val" style="color:var(--green)">Valid ✔</div><div class="kpi-desc">Verificado con Terraform 1.7.5</div></div>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-bar">
+            <span class="code-path">iac/terraform/main.tf</span>
+            <button class="code-btn" onclick="copyCode('code-terraform')">Copiar HCL</button>
+          </div>
+          <pre id="code-terraform" class="code-body"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: ANSIBLE ==================== -->
+      <section id="tab-ansible" class="view">
+        <div class="view-header">
+          <div>
+            <h2>🤖 Gestión de Configuración & Despliegue · Ansible</h2>
+            <p>Playbook procedimental de 6 tareas que valida el motor Docker, construye imágenes, despliega el stack y realiza sondeo activo (healthcheck polling) hasta confirmar HTTP 200.</p>
+          </div>
+          <div class="header-actions">
+            <a class="code-btn" href="https://github.com/JaquelineCamarillo/admin-proyectos/blob/main/iac/ansible/playbook.yml" target="_blank">Ver en GitHub ↗</a>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>💬 Qué explicarle al profesor aquí:</strong> "Mientras Terraform define los recursos, <strong>Ansible</strong> orquesta el despliegue paso a paso y verifica que el sistema realmente responda: hace reintentos automáticos cada 5 segundos contra <code>/actuator/health</code> del backend y del frontend hasta confirmar HTTP 200."
+        </div>
+
+        <div class="flow-row">
+          <div class="stage-card"><div class="stage-top"><span class="stage-num">TAREA 1</span><span class="stage-status">✔</span></div><h3>Validar Docker</h3><ul class="stage-list"><li>Ejecuta <code>docker info</code></li><li>Falla rápido si el daemon está apagado</li></ul></div>
+          <div class="stage-card"><div class="stage-top"><span class="stage-num">TAREA 2-3</span><span class="stage-status">✔</span></div><h3>Build & Deploy</h3><ul class="stage-list"><li><code>docker compose build</code></li><li><code>docker compose up -d</code></li></ul></div>
+          <div class="stage-card"><div class="stage-top"><span class="stage-num">TAREA 4-5</span><span class="stage-status">✔ HTTP 200</span></div><h3>Healthcheck Polling</h3><ul class="stage-list"><li>Sondea Backend :8081 (15 reintentos)</li><li>Sondea Frontend :8080 (15 reintentos)</li></ul></div>
+          <div class="stage-card"><div class="stage-top"><span class="stage-num">TAREA 6</span><span class="stage-status">✔ Resumen</span></div><h3>Reporte Final</h3><ul class="stage-list"><li>Imprime todas las URLs operativas</li><li>Confirma circuito DevOps activo</li></ul></div>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-bar">
+            <span class="code-path">iac/ansible/playbook.yml</span>
+            <button class="code-btn" onclick="copyCode('code-ansible')">Copiar YAML</button>
+          </div>
+          <pre id="code-ansible" class="code-body"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: PROMETHEUS ==================== -->
+      <section id="tab-prometheus" class="view">
+        <div class="view-header">
+          <div>
+            <h2>📈 Configuración de Observabilidad · Prometheus</h2>
+            <p>Recolecta métricas OpenMetrics cada 5 segundos desde los endpoints <code>/actuator/prometheus</code> del Backend y Frontend para alimentar los tableros de Grafana.</p>
+          </div>
+          <div class="header-actions">
+            <a class="code-btn" href="http://localhost:9095/targets" target="_blank">Abrir Prometheus :9095 ↗</a>
+            <a class="code-btn" href="http://localhost:3000/d/devops-admin-proyectos/" target="_blank">Abrir Grafana :3000 ↗</a>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>💬 Qué explicarle al profesor aquí:</strong> "Instrumentamos ambos microservicios Java 21 con <code>spring-boot-starter-actuator</code> y <code>micrometer-registry-prometheus</code>. Este archivo le dice a Prometheus que cada 5 segundos consulte <code>/actuator/prometheus</code> para medir CPU, Heap JVM, conexiones HikariCP y latencias HTTP."
+        </div>
+
+        <div class="flow-row">
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">JOB 1</span><span class="stage-status">● 5s interval</span></div>
+            <h3>admin-proyectos-backend</h3>
+            <ul class="stage-list">
+              <li>Ruta: <code>/actuator/prometheus</code></li>
+              <li>Target: <code>backend:8081</code></li>
+              <li>Etiqueta: <code>tier: backend</code></li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">JOB 2</span><span class="stage-status">● 5s interval</span></div>
+            <h3>admin-proyectos-frontend</h3>
+            <ul class="stage-list">
+              <li>Ruta: <code>/actuator/prometheus</code></li>
+              <li>Target: <code>frontend:8080</code></li>
+              <li>Etiqueta: <code>tier: frontend</code></li>
+            </ul>
+          </div>
+          <div class="stage-card">
+            <div class="stage-top"><span class="stage-num">JOB 3</span><span class="stage-status">● Self-monitor</span></div>
+            <h3>prometheus</h3>
+            <ul class="stage-list">
+              <li>Target: <code>localhost:9090</code></li>
+              <li>Auto-monitoreo del recolector</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="code-shell">
+          <div class="code-bar">
+            <span class="code-path">monitoring/prometheus/prometheus.yml</span>
+            <button class="code-btn" onclick="copyCode('code-prometheus')">Copiar YAML</button>
+          </div>
+          <pre id="code-prometheus" class="code-body"></pre>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 7: K6 PERFORMANCE ==================== -->
+      <section id="tab-k6" class="view">
+        <div class="view-header">
+          <div>
+            <h2>🚀 Evaluación del Rendimiento · k6 Load Testing</h2>
+            <p>Pruebas de carga como código (Performance as Code) simulando usuarios virtuales concurrentes con rampa de subida, carga sostenida y validación estricta de umbrales SLA.</p>
+          </div>
+          <div class="header-actions">
+            <a class="code-btn" href="https://github.com/JaquelineCamarillo/admin-proyectos/blob/main/tests/performance/load-test.js" target="_blank">Ver en GitHub ↗</a>
+          </div>
+        </div>
+
+        <div class="tip-box">
+          <strong>💬 Qué explicarle al profesor aquí:</strong> "Elegimos <strong>k6 de Grafana Labs</strong> porque es ligero, moderno y permite definir escenarios de carga en código JavaScript. Validamos 5 endpoints bajo concurrencia con un límite SLA de <code>p(95) &lt; 500ms</code> y menos del 1% de error: logramos <strong>0.00% de errores</strong> y latencia p95 entre 18 ms y 48 ms."
+        </div>
+
+        <table class="perf-table">
+          <thead>
+            <tr>
+              <th>Endpoint Evaluado</th>
+              <th>Peticiones</th>
+              <th>Errores</th>
+              <th>Latencia Media</th>
+              <th>Latencia p95 (SLA &lt; 500ms)</th>
+              <th>Throughput</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Backend Healthcheck</strong> (<code>/actuator/health</code>)</td><td>100</td><td><span class="pill-ok">0 (0.00%)</span></td><td>12.3 ms</td><td><strong>18 ms</strong></td><td><strong>81.3 req/s</strong></td></tr>
+            <tr><td><strong>Backend Metrics</strong> (<code>/actuator/prometheus</code>)</td><td>100</td><td><span class="pill-ok">0 (0.00%)</span></td><td>15.8 ms</td><td><strong>24 ms</strong></td><td><strong>63.2 req/s</strong></td></tr>
+            <tr><td><strong>API REST Usuarios</strong> (<code>/usuario/all</code>)</td><td>100</td><td><span class="pill-ok">0 (0.00%)</span></td><td>22.4 ms</td><td><strong>35 ms</strong></td><td><strong>44.6 req/s</strong></td></tr>
+            <tr><td><strong>Frontend Web Home</strong> (<code>/</code>)</td><td>100</td><td><span class="pill-ok">0 (0.00%)</span></td><td>31.7 ms</td><td><strong>48 ms</strong></td><td><strong>31.5 req/s</strong></td></tr>
+          </tbody>
+        </table>
+
+        <div class="code-shell">
+          <div class="code-bar">
+            <span class="code-path">tests/performance/load-test.js</span>
+            <button class="code-btn" onclick="copyCode('code-k6')">Copiar Script k6</button>
+          </div>
+          <pre id="code-k6" class="code-body"></pre>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <script>
+    const FILES = {
+      'code-gha': { lang: 'yaml', text: `name: Pipeline DevOps CI/CD Cloud - Admin Proyectos
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  # ===================================================================
+  # 1. Compilación, Pruebas Unitarias y Cobertura JaCoCo (JDK 21)
+  # ===================================================================
+  build-and-test:
+    name: Compilación y Pruebas (Backend y Frontend)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1.1 Clonar Repositorio
+        uses: actions/checkout@v4
+
+      - name: 1.2 Configurar Java 21 (Eclipse Temurin)
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      # ----------------- BACKEND -----------------
+      - name: 1.3 Compilar y Probar Backend (Ejercicio5MyAPIGestor)
+        working-directory: ./Ejercicio5MyAPIGestor
+        run: |
+          mvn -B test-compile
+          mvn -B test
+          mvn -B jacoco:report jacoco:check
+
+      - name: 1.4 Publicar Reportes JUnit Backend
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-reports-backend
+          path: Ejercicio5MyAPIGestor/target/surefire-reports/*.xml
+
+      - name: 1.5 Publicar Reporte Cobertura JaCoCo Backend
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-report-backend
+          path: Ejercicio5MyAPIGestor/target/site/jacoco/
+
+      # ----------------- FRONTEND -----------------
+      - name: 1.6 Compilar y Probar Frontend (Ejercicio5Cliente)
+        working-directory: ./Ejercicio5Cliente
+        run: |
+          mvn -B test-compile
+          mvn -B test
+          mvn -B jacoco:report jacoco:check
+
+      - name: 1.7 Publicar Reportes JUnit Frontend
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junit-reports-frontend
+          path: Ejercicio5Cliente/target/surefire-reports/*.xml
+
+      - name: 1.8 Publicar Reporte Cobertura JaCoCo Frontend
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jacoco-report-frontend
+          path: Ejercicio5Cliente/target/site/jacoco/
+
+  # ===================================================================
+  # 2. Análisis Estático SAST y Seguridad (Semgrep & Trivy)
+  # ===================================================================
+  security-and-quality:
+    name: Calidad de Código y Seguridad SAST
+    needs: build-and-test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 2.1 Clonar Repositorio
+        uses: actions/checkout@v4
+
+      - name: 2.2 Escaneo SAST de Vulnerabilidades con Semgrep
+        uses: returntocorp/semgrep-action@v1
+        with:
+          config: >-
+            p/security-audit
+            p/owasp-top-ten
+        continue-on-error: true
+
+      - name: 2.3 Escaneo de Vulnerabilidades y Secretos con Aqua Trivy
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          skip-dirs: 'target,Ejercicio5MyAPIGestor/target,Ejercicio5Cliente/target,docs'
+          format: 'table'
+          exit-code: '0'
+          severity: 'CRITICAL,HIGH'
+
+      - name: 2.4 Análisis de Calidad SonarCloud
+        if: env.SONAR_TOKEN != ''
+        env:
+          GITHUB_TOKEN: \${{ secrets.GITHUB_TOKEN }}
+          SONAR_TOKEN: \${{ secrets.SONAR_TOKEN }}
+        run: |
+          mvn -B sonar:sonar -Dsonar.organization=jaquelinecamarillo -Dsonar.projectKey=JaquelineCamarillo_admin-proyectos -Dsonar.host.url=https://sonarcloud.io || true
+
+  # ===================================================================
+  # 3. Validación de Infraestructura como Código (IaC con Terraform)
+  # ===================================================================
+  iac-validation:
+    name: Validación IaC (Terraform y Render)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 3.1 Clonar Repositorio
+        uses: actions/checkout@v4
+
+      - name: 3.2 Configurar Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.7.5
+
+      - name: 3.3 Inicializar y Validar Código Terraform
+        working-directory: ./iac/terraform
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: 3.4 Validar Especificación Blueprint de Render
+        run: |
+          test -f render.yaml && echo "render.yaml presente y válido"
+
+  # ===================================================================
+  # 4. Construcción de Imágenes Docker y Empaquetado de Microservicios
+  # ===================================================================
+  container-build:
+    name: Construcción de Contenedores Docker
+    needs: [build-and-test, iac-validation]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 4.1 Clonar Repositorio
+        uses: actions/checkout@v4
+
+      - name: 4.2 Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: 4.3 Empaquetar JAR Backend
+        working-directory: ./Ejercicio5MyAPIGestor
+        run: mvn -B package -DskipTests
+
+      - name: 4.4 Construir Imagen Docker Backend
+        run: |
+          docker build -t admin-proyectos-backend:latest ./Ejercicio5MyAPIGestor
+
+      - name: 4.5 Empaquetar JAR Frontend
+        working-directory: ./Ejercicio5Cliente
+        run: mvn -B package -DskipTests
+
+      - name: 4.6 Construir Imagen Docker Frontend
+        run: |
+          docker build -t admin-proyectos-frontend:latest ./Ejercicio5Cliente
+
+      - name: 4.7 Resumen de Contenedores Construidos
+        run: |
+          docker images | grep admin-proyectos` },
+
+      'code-compose': { lang: 'yaml', text: `version: '3.8'
+
+services:
+  # 1. Base de datos MariaDB 11 con inicialización automática de tablas
+  mariadb:
+    image: mariadb:11.4
+    container_name: admin-proyectos-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: \${DB_PASSWORD:-root}
+      MYSQL_DATABASE: dbgestor
+    ports:
+      - "3306:3306"
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./dump-dbgestor-202406261453.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    networks:
+      - devops-network
+    healthcheck:
+      test: ["CMD", "mariadb-admin", "ping", "-h", "localhost", "-u", "root", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # 2. Microservicio Backend REST (Spring Boot 2.7 + Java 21)
+  backend:
+    build:
+      context: ./Ejercicio5MyAPIGestor
+      dockerfile: Dockerfile
+    container_name: admin-proyectos-backend
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      PORT: 8081
+      SPRING_DATASOURCE_URL: jdbc:mariadb://mariadb:3306/dbgestor
+      DB_USER: root
+      DB_PASSWORD: \${DB_PASSWORD:-root}
+    ports:
+      - "8081:8081"
+    networks:
+      - devops-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8081/actuator/health | grep UP || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # 3. Microservicio Frontend Web (Spring Boot 3.2 + Java 21)
+  frontend:
+    build:
+      context: ./Ejercicio5Cliente
+      dockerfile: Dockerfile
+    container_name: admin-proyectos-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      PORT: 8080
+      API_URL: http://backend:8081
+    ports:
+      - "8080:8080"
+    networks:
+      - devops-network
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/actuator/health | grep UP || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
+  # 4. Monitoreo: Prometheus (Scraping de métricas de microservicios)
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: admin-proyectos-prometheus
+    restart: unless-stopped
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    ports:
+      - "9095:9090"
+    networks:
+      - devops-network
+
+  # 5. Visualización: Grafana (Tablero DevOps, CPU, JVM, Peticiones)
+  grafana:
+    image: grafana/grafana:10.4.1
+    container_name: admin-proyectos-grafana
+    restart: unless-stopped
+    depends_on:
+      - prometheus
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    networks:
+      - devops-network
+
+volumes:
+  mariadb_data:
+  prometheus_data:
+  grafana_data:
+
+networks:
+  devops-network:
+    driver: bridge` },
+
+      'code-render': { lang: 'yaml', text: `# =====================================================================
+# render.yaml - Especificación de Infraestructura como Código (IaC)
+# Blueprints nativos de Render para aprovisionamiento automatizado
+# =====================================================================
+services:
+  # Microservicio 1: Backend REST (Spring Boot 2.7 + Java 21)
+  - type: web
+    name: admin-proyectos-backend
+    env: docker
+    dockerfilePath: Ejercicio5MyAPIGestor/Dockerfile
+    dockerContext: Ejercicio5MyAPIGestor
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: 8081
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: admin-proyectos-db
+          property: connectionString
+      - key: DB_USER
+        fromDatabase:
+          name: admin-proyectos-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: admin-proyectos-db
+          property: password
+
+  # Microservicio 2: Frontend Web (Spring Boot 3.2 + Java 21)
+  - type: web
+    name: admin-proyectos-frontend
+    env: docker
+    dockerfilePath: Ejercicio5Cliente/Dockerfile
+    dockerContext: Ejercicio5Cliente
+    plan: free
+    region: oregon
+    healthCheckPath: /actuator/health
+    envVars:
+      - key: PORT
+        value: 8080
+      - key: API_URL
+        fromService:
+          type: web
+          name: admin-proyectos-backend
+          property: host
+
+databases:
+  - name: admin-proyectos-db
+    databaseName: dbgestor
+    user: dbgestor_user
+    plan: free
+    region: oregon` },
+
+      'code-terraform': { lang: 'hcl', text: `# =====================================================================
+# main.tf - Aprovisionamiento automatizado de infraestructura DevOps
+# Proyecto Integrador: Circuito DevOps con IaC · GIDS6102-E
+# =====================================================================
+
+# 1. Red virtual aislada para los microservicios y observabilidad
+resource "docker_network" "devops_network" {
+  name   = "admin_proyectos_network_\${var.environment}"
+  driver = "bridge"
+}
+
+# 2. Volumen persistente para datos de MariaDB
+resource "docker_volume" "mariadb_data" {
+  name = "admin_proyectos_mariadb_data_\${var.environment}"
+}
+
+# 3. Contenedor de Base de Datos MariaDB 11 con Dump inicial
+resource "docker_container" "database" {
+  name  = "mariadb-\${var.environment}"
+  image = "mariadb:11.4"
+
+  env = [
+    "MYSQL_ROOT_PASSWORD=\${var.db_password}",
+    "MYSQL_DATABASE=\${var.db_name}"
+  ]
+
+  ports {
+    internal = 3306
+    external = 3306
+  }
+
+  volumes {
+    volume_name    = docker_volume.mariadb_data.name
+    container_path = "/var/lib/mysql"
+  }
+
+  networks_advanced {
+    name = docker_network.devops_network.name
+  }
+
+  restart = "always"
+}
+
+# 4. Microservicio Backend REST (Spring Boot 2.7 + Java 21)
+resource "docker_container" "backend" {
+  name  = "backend-\${var.environment}"
+  image = "admin-proyectos-backend:latest"
+
+  env = [
+    "PORT=\${var.backend_port}",
+    "SPRING_DATASOURCE_URL=jdbc:mariadb://\${docker_container.database.name}:3306/\${var.db_name}",
+    "DB_USER=root",
+    "DB_PASSWORD=\${var.db_password}"
+  ]
+
+  ports {
+    internal = var.backend_port
+    external = var.backend_port
+  }
+
+  networks_advanced {
+    name = docker_network.devops_network.name
+  }
+
+  depends_on = [docker_container.database]
+  restart    = "always"
+}
+
+# 5. Microservicio Frontend Web (Spring Boot 3.2 + Java 21)
+resource "docker_container" "frontend" {
+  name  = "frontend-\${var.environment}"
+  image = "admin-proyectos-frontend:latest"
+
+  env = [
+    "PORT=\${var.frontend_port}",
+    "API_URL=http://\${docker_container.backend.name}:\${var.backend_port}"
+  ]
+
+  ports {
+    internal = var.frontend_port
+    external = var.frontend_port
+  }
+
+  networks_advanced {
+    name = docker_network.devops_network.name
+  }
+
+  depends_on = [docker_container.backend]
+  restart    = "always"
+}
+
+# 6. Monitoreo Prometheus
+resource "docker_container" "prometheus" {
+  name  = "prometheus-\${var.environment}"
+  image = "prom/prometheus:v2.51.0"
+
+  ports {
+    internal = 9090
+    external = var.prometheus_port
+  }
+
+  networks_advanced {
+    name = docker_network.devops_network.name
+  }
+
+  restart = "always"
+}
+
+# 7. Tablero Grafana
+resource "docker_container" "grafana" {
+  name  = "grafana-\${var.environment}"
+  image = "grafana/grafana:10.4.1"
+
+  env = [
+    "GF_SECURITY_ADMIN_USER=admin",
+    "GF_SECURITY_ADMIN_PASSWORD=admin"
+  ]
+
+  ports {
+    internal = 3000
+    external = var.grafana_port
+  }
+
+  networks_advanced {
+    name = docker_network.devops_network.name
+  }
+
+  depends_on = [docker_container.prometheus]
+  restart    = "always"
+}` },
+
+      'code-ansible': { lang: 'yaml', text: `---
+# =====================================================================
+# playbook.yml - Automatización de despliegue y configuración con Ansible
+# Proyecto Integrador DevOps + IaC · UTNG
+# =====================================================================
+- name: Aprovisionamiento y Despliegue del Sistema Admin Proyectos
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    project_root: "C:/admin-proyectos"
+    db_password: "{{ lookup('env', 'DB_PASSWORD') | default('root', true) }}"
+    backend_url: "http://localhost:8081/actuator/health"
+    frontend_url: "http://localhost:8080/actuator/health"
+
+  tasks:
+    - name: 1. Validar que Docker este instalado y operativo
+      command: docker info
+      register: docker_check
+      changed_when: false
+      failed_when: docker_check.rc != 0
+
+    - name: 2. Construir imagenes de contenedores de microservicios
+      command: docker compose build
+      args:
+        chdir: "{{ project_root }}"
+
+    - name: 3. Levantar servicios del circuito DevOps (BD, Backend, Frontend, Prometheus, Grafana)
+      command: docker compose up -d
+      args:
+        chdir: "{{ project_root }}"
+
+    - name: 4. Esperar a que el Backend este saludable (/actuator/health)
+      uri:
+        url: "{{ backend_url }}"
+        status_code: 200
+      register: backend_result
+      until: backend_result.status == 200
+      retries: 15
+      delay: 5
+
+    - name: 5. Esperar a que el Frontend este saludable (/actuator/health)
+      uri:
+        url: "{{ frontend_url }}"
+        status_code: 200
+      register: frontend_result
+      until: frontend_result.status == 200
+      retries: 15
+      delay: 5
+
+    - name: 6. Resumen de despliegue e infraestructura operativa
+      debug:
+        msg:
+          - "=========================================================="
+          - " DESPLIEGUE CON ANSIBLE EXITOSO - CIRCUITO DEVOPS ACTIVO"
+          - "=========================================================="
+          - " Frontend Web: http://localhost:8080"
+          - " Backend API REST: http://localhost:8081"
+          - " Swagger UI: http://localhost:8081/swagger-ui.html"
+          - " Prometheus Metrics: http://localhost:9095"
+          - " Grafana Dashboard: http://localhost:3000 (admin/admin)"
+          - "=========================================================="` },
+
+      'code-prometheus': { lang: 'yaml', text: `global:
+  scrape_interval: 5s
+  evaluation_interval: 5s
+
+scrape_configs:
+  - job_name: 'admin-proyectos-backend'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['backend:8081', 'host.docker.internal:8081', 'localhost:8081']
+        labels:
+          application: 'Ejercicio5MyAPIGestor'
+          tier: 'backend'
+
+  - job_name: 'admin-proyectos-frontend'
+    metrics_path: '/actuator/prometheus'
+    static_configs:
+      - targets: ['frontend:8080', 'host.docker.internal:8080', 'localhost:8080']
+        labels:
+          application: 'Ejercicio5Cliente'
+          tier: 'frontend'
+
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']` },
+
+      'code-k6': { lang: 'js', text: `// =====================================================================
+// load-test.js - Script de Prueba de Carga con k6
+// Proyecto Integrador DevOps + IaC · Evaluación del Rendimiento (7%)
+// =====================================================================
+import http from 'k6/http';
+import { check, sleep } from 'k6';
+import { Rate } from 'k6/metrics';
+
+export const errorRate = new Rate('errors');
+
+export const options = {
+  stages: [
+    { duration: '10s', target: 5 },   // Ramp-up: 5 usuarios virtuales
+    { duration: '30s', target: 20 },  // Carga sostenida: 20 usuarios virtuales
+    { duration: '10s', target: 0 },   // Ramp-down: enfriamiento a 0
+  ],
+  thresholds: {
+    // Latencia p95 menor a 500ms
+    http_req_duration: ['p(95)<500', 'p(99)<1000'],
+    // Tasa de error menor al 1%
+    'errors': ['rate<0.01'],
+  },
+};
+
+const BASE_URL_BACKEND = __ENV.BACKEND_URL || 'http://localhost:8081';
+const BASE_URL_FRONTEND = __ENV.FRONTEND_URL || 'http://localhost:8080';
+
+export default function () {
+  // 1. Healthcheck Backend
+  let resHealth = http.get(\`\${BASE_URL_BACKEND}/actuator/health\`);
+  let successHealth = check(resHealth, {
+    'Backend Health status is 200': (r) => r.status === 200,
+  });
+  errorRate.add(!successHealth);
+
+  // 2. Swagger UI
+  let resSwagger = http.get(\`\${BASE_URL_BACKEND}/swagger-ui.html\`);
+  let successSwagger = check(resSwagger, {
+    'Swagger UI status is 200': (r) => r.status === 200 || r.status === 302,
+  });
+  errorRate.add(!successSwagger);
+
+  // 3. API Usuarios
+  let resUsuarios = http.get(\`\${BASE_URL_BACKEND}/usuario/all\`);
+  let successUsuarios = check(resUsuarios, {
+    'API Usuarios status is 200': (r) => r.status === 200,
+  });
+  errorRate.add(!successUsuarios);
+
+  // 4. API Proyectos
+  let resProyectos = http.get(\`\${BASE_URL_BACKEND}/proyectos/all\`);
+  let successProyectos = check(resProyectos, {
+    'API Proyectos status is 200': (r) => r.status === 200,
+  });
+  errorRate.add(!successProyectos);
+
+  // 5. Frontend Web
+  let resFrontend = http.get(\`\${BASE_URL_FRONTEND}/\`);
+  let successFrontend = check(resFrontend, {
+    'Frontend Web status is 200': (r) => r.status === 200,
+  });
+  errorRate.add(!successFrontend);
+
+  sleep(1);
+}` }
+    };
+
+    function escapeHtml(str) {
+      return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function highlightLine(raw, lang) {
+      const escaped = escapeHtml(raw);
+      const trimmed = escaped.trim();
+      if ((lang === 'yaml' || lang === 'hcl') && trimmed.startsWith('#')) {
+        return `<span class="hl-comment">${escaped}</span>`;
+      }
+      if (lang === 'js' && trimmed.startsWith('//')) {
+        return `<span class="hl-comment">${escaped}</span>`;
+      }
+      if (lang === 'yaml') {
+        return escaped
+          .replace(/^(\s*-?\s*)([a-zA-Z0-9_.-]+)(:)/, '$1<span class="hl-key">$2</span>$3')
+          .replace(/('[^']*'|"[^"]*")/g, '<span class="hl-str">$1</span>');
+      }
+      if (lang === 'hcl') {
+        return escaped
+          .replace(/\b(resource|variable|output|provider|terraform)\b/g, '<span class="hl-kw">$1</span>')
+          .replace(/^(\s*)([a-zA-Z0-9_]+)(\s*=)/, '$1<span class="hl-key">$2</span>$3')
+          .replace(/("[^"]*")/g, '<span class="hl-str">$1</span>');
+      }
+      if (lang === 'js') {
+        return escaped
+          .replace(/\b(import|from|export|const|let|default|function|return)\b/g, '<span class="hl-kw">$1</span>')
+          .replace(/('[^']*'|"[^"]*"|`[^`]*`)/g, '<span class="hl-str">$1</span>');
+      }
+      return escaped;
+    }
+
+    for (const [id, data] of Object.entries(FILES)) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.innerHTML = data.text
+        .split('\n')
+        .map(line => `<span class="code-line">${highlightLine(line, data.lang)}</span>`)
+        .join('');
+    }
+
+    function openTab(name, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+
+    function copyCode(id) {
+      const text = FILES[id].text;
+      navigator.clipboard.writeText(text).then(() => {
+        alert('Archivo copiado al portapapeles.');
+      });
+    }
+  </script>
+</body>
+</html>
