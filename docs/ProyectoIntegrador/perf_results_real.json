@@ -1,0 +1,57 @@
+﻿[
+    {
+        "endpoint":  "Backend Healthcheck (/actuator/health)",
+        "requests":  100,
+        "errors":  0,
+        "errorRate":  0,
+        "minMs":  28,
+        "avgMs":  47.95,
+        "p95Ms":  72,
+        "maxMs":  208,
+        "throughput":  20.48
+    },
+    {
+        "endpoint":  "Backend Metrics (/actuator/prometheus)",
+        "requests":  100,
+        "errors":  0,
+        "errorRate":  0,
+        "minMs":  99,
+        "avgMs":  155.97,
+        "p95Ms":  201,
+        "maxMs":  210,
+        "throughput":  6.39
+    },
+    {
+        "endpoint":  "API Usuarios MariaDB (POST /buscarUsuarios)",
+        "requests":  100,
+        "errors":  0,
+        "errorRate":  0,
+        "minMs":  31,
+        "avgMs":  67.42,
+        "p95Ms":  82,
+        "maxMs":  2188,
+        "throughput":  14.71
+    },
+    {
+        "endpoint":  "API Proyectos MariaDB (POST /buscarProyectos)",
+        "requests":  100,
+        "errors":  0,
+        "errorRate":  0,
+        "minMs":  26,
+        "avgMs":  44.45,
+        "p95Ms":  62,
+        "maxMs":  133,
+        "throughput":  22.2
+    },
+    {
+        "endpoint":  "Frontend Home (GET /)",
+        "requests":  100,
+        "errors":  0,
+        "errorRate":  0,
+        "minMs":  37,
+        "avgMs":  58.53,
+        "p95Ms":  79,
+        "maxMs":  139,
+        "throughput":  16.93
+    }
+]

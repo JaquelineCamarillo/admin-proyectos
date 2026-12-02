@@ -40,15 +40,15 @@ export default function () {
   });
   errorRate.add(!successSwagger);
 
-  // 3. API Usuarios
-  let resUsuarios = http.get(`${BASE_URL_BACKEND}/usuario/all`);
+  // 3. API Usuarios (Consulta POST real a MariaDB)
+  let resUsuarios = http.post(`${BASE_URL_BACKEND}/buscarUsuarios`, null);
   let successUsuarios = check(resUsuarios, {
     'API Usuarios status is 200': (r) => r.status === 200,
   });
   errorRate.add(!successUsuarios);
 
-  // 4. API Proyectos
-  let resProyectos = http.get(`${BASE_URL_BACKEND}/proyectos/all`);
+  // 4. API Proyectos (Consulta POST real a MariaDB)
+  let resProyectos = http.post(`${BASE_URL_BACKEND}/buscarProyectos`, null);
   let successProyectos = check(resProyectos, {
     'API Proyectos status is 200': (r) => r.status === 200,
   });
